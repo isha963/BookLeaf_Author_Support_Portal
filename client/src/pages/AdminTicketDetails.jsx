@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams } from "react-router-dom";
 import api from "../api/axios";
 import Badge from "../components/Badge";
+import { useAuth } from "../context/AuthContext";
 
 const statuses = ["Open", "In Progress", "Resolved", "Closed"];
 const priorities = ["Critical", "High", "Medium", "Low"];
@@ -21,13 +22,20 @@ export default function AdminTicketDetails() {
 }
 
 function AdminTicketView({ id }) {
+  const { user } = useAuth();
+  const { refreshUnread } = useOutletContext();
   const [ticket, setTicket] = useState(null);
   const [messages, setMessages] = useState([]);
   const [notes, setNotes] = useState([]);
   const [notesError, setNotesError] = useState("");
   const autoDraftRequested = useRef(false);
+  const messagesInitialized = useRef(false);
+  const latestAuthorMessageId = useRef(null);
+  const draftEdited = useRef(false);
+  const draftRequestId = useRef(0);
 
   const [draft, setDraft] = useState("");
+  const [freshDraft, setFreshDraft] = useState("");
   const [reply, setReply] = useState("");
   const [note, setNote] = useState("");
 
