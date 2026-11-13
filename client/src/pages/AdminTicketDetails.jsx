@@ -223,6 +223,23 @@ useEffect(() => {
     }
   }
 
+  async function assignToMe() {
+    if (user?.role !== "admin" || !user.id || updating) return;
+
+    startAction();
+    setUpdating(true);
+
+    try {
+      await api.patch(`/tickets/admin/${id}`, { assignedTo: user.id });
+      await fetchTicket();
+      setSuccess("Ticket assigned to you.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to assign ticket to you.");
+    } finally {
+      setUpdating(false);
+    }
+  }
+
   if (loading) return <p className="state">Loading ticket...</p>;
 
   if (!ticket) {
@@ -235,6 +252,10 @@ useEffect(() => {
       </div>
     );
   }
+
+  const isAssignedToMe =
+    String(ticket.assignedTo?._id || ticket.assignedTo || "") ===
+    String(user?.id || "");
 
   return (
     <div className="page">
@@ -270,6 +291,12 @@ useEffect(() => {
             <dd>{ticket.author?.email || "—"}</dd>
             <dt>Book</dt>
             <dd>{ticket.book?.title || "General Query"}</dd>
+            <dt>Assigned to</dt>
+            <dd>
+              {isAssignedToMe
+                ? "You"
+                : ticket.assignedTo?.email || "Unassigned"}
+            </dd>
             <dt>Category</dt>
             <dd>{ticket.category || "—"}</dd>
             <dt>AI Category</dt>
@@ -286,6 +313,22 @@ useEffect(() => {
 
         <section className="card form">
           <h2>Manage Ticket</h2>
+
+          {user?.role === "admin" &&
+            (isAssignedToMe ? (
+              <p className="muted" role="status">
+                Assigned to Me
+              </p>
+            ) : (
+              <button
+                type="button"
+                className="btn"
+                onClick={assignToMe}
+                disabled={updating}
+              >
+                {updating ? "Assigning..." : "Assign to Me"}
+              </button>
+            ))}
 
           <label htmlFor="status">Status</label>
           <select
