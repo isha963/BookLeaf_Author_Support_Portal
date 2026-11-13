@@ -141,6 +141,110 @@ export async function getMyTickets(req, res) {
   }
 }
 
+export async function getUnreadTickets(req, res) {
+  try {
+    const isAuthor = req.user.role === "author";
+    const lastReadField = isAuthor ? "authorLastReadAt" : "adminLastReadAt";
+    const incomingRole = isAuthor ? "admin" : "author";
+    const ticketFilter = isAuthor ? { author: req.user.author } : {};
+
+    const tickets = await Ticket.find(ticketFilter)
+      .populate("author", "name email")
+      .populate("book", "title bookId")
+      .sort({ updatedAt: -1 });
+
+    const messages = await Message.find({
+      ticket: { $in: tickets.map((ticket) => ticket._id) },
+    })
+      .sort({ createdAt: -1 })
+      .select("ticket senderRole content createdAt");
+
+    const latestMessages = new Map();
+    for (const message of messages) {
+      const ticketId = message.ticket.toString();
+      if (!latestMessages.has(ticketId)) {
+        latestMessages.set(ticketId, message);
+      }
+    }
+
+    const unreadTickets = tickets
+      .filter((ticket) => {
+        const latestMessage = latestMessages.get(ticket._id.toString());
+        return (
+          latestMessage?.senderRole === incomingRole &&
+          (!ticket[lastReadField] ||
+            latestMessage.createdAt > ticket[lastReadField])
+        );
+      })
+      .map((ticket) => ({
+        ...ticket.toObject(),
+        latestMessage: latestMessages.get(ticket._id.toString()),
+      }));
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        unreadCount: unreadTickets.length,
+        tickets: unreadTickets,
+      },
+    });
+  } catch (error) {
+    console.error("Get unread tickets error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to load unread tickets",
+    });
+  }
+}
+
+export async function markTicketRead(req, res) {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({
+        success: false,
+        message: "Ticket not found",
+      });
+    }
+
+    const isAuthor = req.user.role === "author";
+    const filter = { _id: id };
+    if (isAuthor) {
+      filter.author = req.user.author;
+    }
+
+    const ticket = await Ticket.findOne(filter);
+    if (!ticket) {
+      return res.status(404).json({
+        success: false,
+        message: "Ticket not found",
+      });
+    }
+
+    const lastReadField = isAuthor ? "authorLastReadAt" : "adminLastReadAt";
+    ticket[lastReadField] = new Date();
+    await ticket.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Ticket marked as read",
+      data: {
+        ticketId: ticket._id,
+        [lastReadField]: ticket[lastReadField],
+      },
+    });
+  } catch (error) {
+    console.error("Mark ticket read error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to mark ticket as read",
+    });
+  }
+}
+
 export async function getMyTicketById(req, res) {
   try {
     const { id } = req.params;
@@ -472,6 +576,11 @@ async function createMessage(req, res, senderRole) {
       senderRole,
       content: content.trim(),
     });
+
+    const lastReadField =
+      senderRole === "author" ? "authorLastReadAt" : "adminLastReadAt";
+    ticket[lastReadField] = message.createdAt;
+    await ticket.save();
 
     return res.status(201).json({
       success: true,

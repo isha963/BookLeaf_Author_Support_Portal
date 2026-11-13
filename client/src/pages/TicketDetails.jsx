@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import {  useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 import api from "../api/axios";
 import Badge from "../components/Badge";
 
@@ -10,6 +10,7 @@ export default function TicketDetails() {
 }
 
 function TicketView({ id }) {
+  const { refreshUnread } = useOutletContext();
   const [ticket, setTicket] = useState(null);
   const [messages, setMessages] = useState([]);
   const [content, setContent] = useState("");
@@ -35,6 +36,28 @@ function TicketView({ id }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTicket();
   }, [fetchTicket]);
+
+  useEffect(() => {
+    if (!ticket) return;
+
+    let active = true;
+    api
+      .post(`/tickets/${id}/read`)
+      .then(() => {
+        if (active) return refreshUnread();
+      })
+      .catch((err) => {
+        if (active) {
+          setError(
+            err.response?.data?.message || "Unable to mark this conversation as read.",
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, ticket?._id, refreshUnread]);
 
   useEffect(() => {
     const intervalId = setInterval(() => {

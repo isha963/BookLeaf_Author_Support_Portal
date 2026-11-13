@@ -10,9 +10,6 @@ function TicketRow({ ticket, showPriority }) {
     <Link to={`/admin/tickets/${ticket._id}`} className="mini-ticket">
       <div>
         <strong>{ticket.subject}</strong>
-        {ticket.latestMessage?.senderRole === "author" && (
-          <span className="notification-badge">New author reply</span>
-        )}
         <span>
           {ticket.author?.name || ticket.author?.email || "Author"} ·{" "}
           {showPriority

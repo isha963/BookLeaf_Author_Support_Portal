@@ -107,6 +107,38 @@ small { color: var(--muted); }
 .app-user { display: flex; align-items: center; gap: 12px; }
 .app-user-name { display: flex; flex-direction: column; text-align: right; font-weight: 600; font-size: 14px; line-height: 1.2; }
 .app-user-name small { font-weight: 400; }
+.notification-menu { position: relative; }
+.notification-toggle {
+  position: relative; display: grid; place-items: center;
+  width: 40px; height: 40px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface); color: var(--text);
+  cursor: pointer;
+}
+.notification-toggle:hover { background: var(--bg); }
+.notification-count {
+  position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px;
+  padding: 0 5px; border-radius: 999px; background: #bd3030; color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 19px; text-align: center;
+}
+.notification-dropdown {
+  position: absolute; z-index: 10; top: calc(100% + 10px); right: 0;
+  width: min(340px, calc(100vw - 32px)); max-height: 420px; overflow-y: auto;
+  padding: 14px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.notification-dropdown h2 { margin: 0 0 10px; }
+.notification-list { display: flex; flex-direction: column; }
+.notification-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  width: 100%; padding: 11px 8px; border: 0; border-top: 1px solid var(--border);
+  background: transparent; color: var(--text); text-align: left; font: inherit;
+  cursor: pointer;
+}
+.notification-item:hover { background: var(--bg); }
+.notification-item span, .notification-item time, .notification-empty {
+  color: var(--muted); font-size: 13px;
+}
+.notification-empty { padding: 10px 0 2px; }
 .app-main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 48px; }
 .page { display: flex; flex-direction: column; gap: 16px; }
 .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
@@ -208,14 +240,4 @@ tbody tr:last-child td { border-bottom: none; }
   .filters { grid-template-columns: 1fr; }
   .login-card { padding: 28px 22px; }
   h1 { font-size: 22px; }
-}
-.notification-badge {
-  display: inline-block;
-  margin: 6px 0;
-  padding: 4px 9px;
-  border-radius: 12px;
-  background: #fff1d6;
-  color: #925b00;
-  font-size: 12px;
-  font-weight: 600;
 }

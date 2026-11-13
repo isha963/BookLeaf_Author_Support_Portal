@@ -160,12 +160,6 @@ export default function AuthorDashboard() {
                     </div>
 
                     <div>
-                      {ticket.latestMessage?.senderRole === "admin" && (
-                        <span className="notification-badge">
-                          New support reply
-                        </span>
-                      )}
-
                       <span
                         className={`ticket-status status-${ticket.status?.toLowerCase().replace(/\s+/g, "-")}`}
                       >

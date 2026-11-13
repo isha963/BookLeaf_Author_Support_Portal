@@ -77,6 +77,28 @@ useEffect(() => {
   return () => clearInterval(intervalId);
 }, [fetchTicket]);
 
+  useEffect(() => {
+    if (!ticket) return;
+
+    let active = true;
+    api
+      .post(`/tickets/${id}/read`)
+      .then(() => {
+        if (active) return refreshUnread();
+      })
+      .catch((err) => {
+        if (active) {
+          setError(
+            err.response?.data?.message || "Unable to mark this ticket as read.",
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, ticket?._id, refreshUnread]);
+
   function startAction() {
     setError("");
     setSuccess("");
