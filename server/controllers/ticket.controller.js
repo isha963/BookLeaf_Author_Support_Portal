@@ -185,13 +185,39 @@ export async function getMyTicketById(req, res) {
 
 export async function getAdminTickets(req, res) {
   try {
-    const { status, category, priority } = req.query;
+    const { status, category, priority, date } = req.query;
 
     const filter = {};
 
     if (status) filter.status = status;
     if (category) filter.category = category;
     if (priority) filter.priority = priority;
+    if (date) {
+      if (
+        typeof date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid ticket creation date",
+        });
+      }
+
+      const startDate = new Date(`${date}T00:00:00.000Z`);
+      if (
+        Number.isNaN(startDate.getTime()) ||
+        startDate.toISOString().slice(0, 10) !== date
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid ticket creation date",
+        });
+      }
+
+      const endDate = new Date(startDate);
+      endDate.setUTCDate(endDate.getUTCDate() + 1);
+      filter.createdAt = { $gte: startDate, $lt: endDate };
+    }
 
     const tickets = await Ticket.find(filter)
       .populate("author", "name email")

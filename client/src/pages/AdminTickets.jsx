@@ -14,7 +14,7 @@ const categories = [
 
 const statuses = ["Open", "In Progress", "Resolved", "Closed"];
 const priorities = ["Critical", "High", "Medium", "Low"];
-const emptyFilters = { status: "", category: "", priority: "" };
+const emptyFilters = { status: "", category: "", priority: "", date: "" };
 
 export default function AdminTickets() {
   const [tickets, setTickets] = useState([]);
@@ -70,48 +70,69 @@ export default function AdminTickets() {
         </div>
       </div>
 
-      <section className="card filters">
-        <select
-          name="status"
-          aria-label="Filter by status"
-          value={filters.status}
-          onChange={handleFilterChange}
-        >
-          <option value="">All Statuses</option>
-          {statuses.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+      <section className="card filters" aria-label="Filter tickets">
+        <label className="filter-field">
+          Status
+          <select
+            name="status"
+            aria-label="Filter by status"
+            value={filters.status}
+            onChange={handleFilterChange}
+          >
+            <option value="">All Statuses</option>
+            {statuses.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
 
-        <select
-          name="category"
-          aria-label="Filter by category"
-          value={filters.category}
-          onChange={handleFilterChange}
-        >
-          <option value="">All Categories</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <label className="filter-field">
+          Category
+          <select
+            name="category"
+            aria-label="Filter by category"
+            value={filters.category}
+            onChange={handleFilterChange}
+          >
+            <option value="">All Categories</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
 
-        <select
-          name="priority"
-          aria-label="Filter by priority"
-          value={filters.priority}
-          onChange={handleFilterChange}
-        >
-          <option value="">All Priorities</option>
-          {priorities.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
+        <label className="filter-field">
+          Priority
+          <select
+            name="priority"
+            aria-label="Filter by priority"
+            value={filters.priority}
+            onChange={handleFilterChange}
+          >
+            <option value="">All Priorities</option>
+            {priorities.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="filter-field" htmlFor="created-date">
+          Created date
+          <input
+            id="created-date"
+            type="date"
+            name="date"
+            value={filters.date}
+            onChange={handleFilterChange}
+            aria-label="Filter by creation date"
+          />
+        </label>
 
         <button
           type="button"
