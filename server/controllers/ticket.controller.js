@@ -667,12 +667,17 @@ export async function generateTicketDraft(req, res) {
       });
     }
 
+    const conversation = await Message.find({ ticket: ticket._id })
+      .select("senderRole content createdAt")
+      .sort({ createdAt: 1 });
+
     const draft = await generateResponseDraft({
       subject: ticket.subject,
       description: ticket.description,
       category: ticket.category,
       priority: ticket.priority,
       book: ticket.book,
+      conversation,
     });
 
     return res.status(200).json({

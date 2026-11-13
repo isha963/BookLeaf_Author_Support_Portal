@@ -43,7 +43,15 @@ function AdminTicketView({ id }) {
     try {
       const response = await api.get(`/tickets/admin/${id}`);
       setTicket(response.data.data.ticket);
-      setMessages(response.data.data.messages || []);
+      const ticketMessages = response.data.data.messages || [];
+      if (!messagesInitialized.current) {
+        latestAuthorMessageId.current =
+          [...ticketMessages]
+            .reverse()
+            .find((message) => message.senderRole === "author")?._id || null;
+        messagesInitialized.current = true;
+      }
+      setMessages(ticketMessages);
     } catch (err) {
       setError(err.response?.data?.message || "Unable to load ticket.");
     } finally {
@@ -108,14 +116,26 @@ useEffect(() => {
    setError("");
    setSuccess("");
    setDraftLoading(true);
+   const requestId = ++draftRequestId.current;
+   const preserveDraft = draftEdited.current;
 
    try {
      const response = await api.post(`/tickets/admin/${id}/draft`);
-     setDraft(response.data.data.draft ?? "");
+     if (requestId !== draftRequestId.current) return;
+
+     const generatedDraft = response.data.data.draft ?? "";
+     if (preserveDraft || draftEdited.current) {
+       setFreshDraft(generatedDraft);
+     } else {
+       setDraft(generatedDraft);
+       setFreshDraft("");
+     }
    } catch (err) {
-     setError(err.response?.data?.message || "Unable to generate AI draft.");
+     if (requestId === draftRequestId.current) {
+       setError(err.response?.data?.message || "Unable to generate AI draft.");
+     }
    } finally {
-     setDraftLoading(false);
+     if (requestId === draftRequestId.current) setDraftLoading(false);
    }
  }, [id]);
   
@@ -125,6 +145,20 @@ useEffect(() => {
     autoDraftRequested.current = true;
     generateDraft();
   }, [ticket, generateDraft]);
+
+  useEffect(() => {
+    if (!messagesInitialized.current) return;
+
+    const latestAuthorMessage = [...messages]
+      .reverse()
+      .find((message) => message.senderRole === "author");
+    const messageId = latestAuthorMessage?._id || null;
+
+    if (messageId && messageId !== latestAuthorMessageId.current) {
+      latestAuthorMessageId.current = messageId;
+      generateDraft();
+    }
+  }, [messages, generateDraft]);
   
   async function sendReply(event) {
     event.preventDefault();
@@ -140,6 +174,8 @@ useEffect(() => {
 
       setReply("");
       setDraft("");
+      setFreshDraft("");
+      draftEdited.current = false;
       setSuccess("Reply sent successfully.");
       await fetchTicket();
     } catch (err) {
@@ -354,7 +390,10 @@ useEffect(() => {
               id="ai-draft"
               rows={7}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                draftEdited.current = true;
+                setDraft(e.target.value);
+              }}
             />
             <div>
               <button
@@ -369,6 +408,26 @@ useEffect(() => {
               </button>
             </div>
           </>
+        )}
+
+        {freshDraft && (
+          <div className="card">
+            <p className="muted">
+              A fresh draft is ready. Your current edited draft has been preserved.
+            </p>
+            <p className="prewrap">{freshDraft}</p>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setDraft(freshDraft);
+                draftEdited.current = false;
+                setFreshDraft("");
+              }}
+            >
+              Use fresh draft
+            </button>
+          </div>
         )}
       </section>
 
